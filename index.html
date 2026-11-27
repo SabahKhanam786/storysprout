@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StorySprout — AI Bedtime Stories for Kids</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
+<meta name="description" content="StorySprout writes a personal bedtime story for your child — pick a name, a theme and a moral, and let the AI tell tonight's tale. Read aloud, print, free.">
+<style>
+  :root{
+    --night:#171d38; --night2:#232c52; --cream:#fff8ec; --card:#fffdf6;
+    --ink:#2b2a26; --muted:#6b6a63; --amber:#f2a541; --amber-dark:#d98a1f;
+    --rose:#e2607a; --sky:#7fb3e8; --green:#5da271; --line:#e8dfc9;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    color:var(--ink);
+    background:linear-gradient(180deg,#171d38 0%,#232c52 55%,#3a2b58 100%);
+    min-height:100vh;
+  }
+  .wrap{max-width:860px;margin:0 auto;padding:28px 16px 64px}
+  header{text-align:center;color:#fff;margin-bottom:22px}
+  header svg{display:block;margin:0 auto 8px}
+  header h1{margin:0;font-size:2.4rem;letter-spacing:.5px}
+  header h1 span{color:var(--amber)}
+  header p{margin:8px auto 0;max-width:560px;color:#d9def5;font-size:1.05rem;line-height:1.5}
+  header .langs{margin:12px auto 0;color:#ffd98a;font-weight:700;font-size:1rem}
+  .card{
+    background:var(--card);border-radius:18px;padding:22px 22px 18px;
+    box-shadow:0 12px 32px rgba(0,0,0,.35);margin-bottom:18px;
+  }
+  .card h2{margin:0 0 4px;font-size:1.25rem}
+  .card .sub{color:var(--muted);margin:0 0 16px;font-size:.95rem}
+  label{display:block;font-weight:650;margin:14px 0 6px}
+  label small{font-weight:400;color:var(--muted)}
+  input[type=text],select{
+    width:100%;padding:11px 12px;font-size:1rem;border:2px solid var(--line);
+    border-radius:10px;background:#fff;color:var(--ink);
+  }
+  input[type=text]:focus,select:focus{outline:3px solid #ffe1a8;border-color:var(--amber)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .chip{
+    border:2px solid var(--line);background:#fff;border-radius:999px;
+    padding:7px 12px;font-size:.92rem;cursor:pointer;color:var(--ink);
+  }
+  .chip:hover{border-color:var(--amber);background:#fff6e0}
+  .chip[aria-pressed="true"]{background:#ffe9bd;border-color:var(--amber);font-weight:650}
+  .bigbtn{
+    display:block;width:100%;margin-top:20px;padding:14px;font-size:1.15rem;font-weight:750;
+    color:#231a05;background:var(--amber);border:0;border-radius:12px;cursor:pointer;
+  }
+  .bigbtn:hover{background:#ffc45e}
+  .bigbtn:disabled{opacity:.6;cursor:wait}
+  .status{
+    margin-top:12px;padding:10px 12px;border-radius:10px;background:#f3ecda;color:#5b4a1f;
+    font-size:.95rem;display:none;
+  }
+  .status.show{display:block}
+  .status .src{font-weight:700}
+  /* Story */
+  #storyCard{display:none}
+  #storyCard.show{display:block}
+  #storyCard figure{margin:0 0 14px;text-align:center}
+  #storyCard figure img,#storyCard figure svg{
+    width:100%;max-width:480px;height:auto;border-radius:14px;display:block;margin:0 auto;
+  }
+  #storyCard figcaption{font-size:.85rem;color:var(--muted);margin-top:6px}
+  #storyTitle{font-family:Georgia,"Times New Roman",serif;font-size:1.7rem;margin:0 0 4px;text-align:center}
+  #storyMeta{text-align:center;color:var(--muted);font-size:.9rem;margin:0 0 16px}
+  #storyText p{
+    font-family:Georgia,"Times New Roman",serif;font-size:1.14rem;line-height:1.85;margin:0 0 14px;
+  }
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  .btn{
+    padding:11px 16px;font-size:1rem;font-weight:650;border-radius:10px;cursor:pointer;
+    border:2px solid var(--line);background:#fff;color:var(--ink);
+  }
+  .btn:hover{border-color:var(--amber)}
+  .btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+  .btn.primary:hover{background:#4c8f60}
+  .btn.amber{background:var(--amber);border-color:var(--amber);color:#231a05}
+  details.card summary{cursor:pointer;font-weight:700;font-size:1.05rem}
+  details.card p,details.card li{line-height:1.6;color:#44423c}
+  details.card code{background:#f3ecda;padding:2px 6px;border-radius:6px;font-size:.9em}
+  .setrow{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .setrow .full{grid-column:1/-1}
+  input[type=password]{
+    width:100%;padding:11px 12px;font-size:1rem;border:2px solid var(--line);
+    border-radius:10px;background:#fff;color:var(--ink);
+  }
+  .note{font-size:.9rem;color:var(--muted);line-height:1.55}
+  footer{text-align:center;color:#c6cdea;font-size:.9rem;line-height:1.6}
+  footer a{color:#ffd98a}
+  @media (max-width:640px){
+    .row,.setrow{grid-template-columns:1fr}
+    header h1{font-size:2rem}
+    .card{padding:18px 14px}
+  }
+  @media print{
+    body{background:#fff}
+    .wrap{max-width:680px;padding:0}
+    header,.card.formcard,details.card,footer,.actions,#storyMeta .print-hide{display:none !important}
+    #storyCard{box-shadow:none;margin:0}
+    #storyCard figure img,#storyCard figure svg{max-width:340px}
+    #storyText p{font-size:12.5pt;line-height:1.7}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="32" r="30" fill="#f2a541"/>
+      <circle cx="24" cy="26" r="5" fill="#d98a1f"/>
+      <circle cx="40" cy="38" r="7" fill="#d98a1f"/>
+      <circle cx="42" cy="22" r="3" fill="#d98a1f"/>
+      <path d="M14 12l1.5 3.5L19 17l-3.5 1.5L14 22l-1.5-3.5L9 17l3.5-1.5z" fill="#fff"/>
+      <path d="M52 8l1.2 2.8L56 12l-2.8 1.2L52 16l-1.2-2.8L48 12l2.8-1.2z" fill="#fff"/>
+    </svg>
+    <h1>Story<span>Sprout</span></h1>
+    <p>A personal bedtime story for your little one — made by AI, read aloud, ready to print. Free, no sign-up.</p>
+    <p class="langs">Stories in 6 languages — English · Roman Urdu · Italian · French · Spanish · Arabic</p>
+  </header>
+
+  <!-- ============ FORM ============ -->
+  <section class="card formcard" aria-label="Make a story">
+    <h2>Make tonight&rsquo;s story</h2>
+    <p class="sub">Fill in the three things that make it <em>theirs</em> — then press the button.</p>
+
+    <div class="row">
+      <div>
+        <label for="childName">Child&rsquo;s name</label>
+        <input type="text" id="childName" placeholder="e.g. Aya" maxlength="30" autocomplete="off">
+      </div>
+      <div>
+        <label for="gender">Boy or girl? <small>(for he/she words)</small></label>
+        <select id="gender">
+          <option value="boy">Boy (beta)</option>
+          <option value="girl">Girl (beti)</option>
+        </select>
+      </div>
+    </div>
+
+    <label for="theme">Tonight&rsquo;s theme <small>— what is the story about?</small></label>
+    <input type="text" id="theme" placeholder="e.g. a brave little goat" maxlength="80" autocomplete="off">
+    <div class="chips" id="themeChips" role="group" aria-label="Theme ideas"></div>
+
+    <div class="row">
+      <div>
+        <label for="moral">The lesson of the story</label>
+        <select id="moral">
+          <option value="kindness">Kindness — being kind to others</option>
+          <option value="courage">Courage — being brave</option>
+          <option value="honesty">Honesty — telling the truth</option>
+          <option value="sharing">Sharing — sharing with others</option>
+          <option value="patience">Patience — waiting calmly</option>
+          <option value="helping">Helping — helping others</option>
+        </select>
+      </div>
+      <div>
+        <label for="lang">Story language</label>
+        <select id="lang">
+          <option value="en">English</option>
+          <option value="ur">Roman Urdu (easy words)</option>
+          <option value="it">Italian (Italiano)</option>
+          <option value="fr">French (Français)</option>
+          <option value="es">Spanish (Español)</option>
+          <option value="ar">Arabic (العربية)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="length">Story length</label>
+        <select id="length">
+          <option value="short">Short — about 1–2 minutes</option>
+          <option value="medium">Medium — about 3–4 minutes</option>
+        </select>
+      </div>
+      <div>
+        <label>&nbsp;</label>
+        <button class="bigbtn" id="generateBtn" type="button">Create my story</button>
+      </div>
+    </div>
+
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+  </section>
+
+  <!-- ============ STORY ============ -->
+  <article class="card" id="storyCard" aria-label="Your story">
+    <figure>
+      <span id="coverSlot"></span>
+      <figcaption id="coverNote"></figcaption>
+    </figure>
+    <h2 id="storyTitle"></h2>
+    <p id="storyMeta"></p>
+    <div id="storyText"></div>
+    <div class="actions">
+      <button class="btn primary" id="readBtn" type="button">Read aloud</button>
+      <button class="btn" id="stopBtn" type="button" disabled>Stop reading</button>
+      <button class="btn amber" id="printBtn" type="button">Print story</button>
+      <button class="btn" id="copyBtn" type="button">Copy story</button>
+      <button class="btn" id="againBtn" type="button">Another version</button>
+    </div>
+  </article>
+
+  <!-- ============ HOW THE AI WORKS ============ -->
+  <details class="card">
+    <summary>How the AI works (for parents &amp; judges)</summary>
+    <p><strong>Story text</strong> is written by a real AI model through the
+    <strong>Pollinations</strong> text API (<code>text.pollinations.ai</code>, model
+    <code>openai</code> / GPT-OSS 20B) — free, no sign-up, no key. The free lane is
+    rate-limited: about one request per IP every 45 seconds. If the AI is resting or
+    unreachable, StorySprout writes the story itself from its built-in tale templates,
+    and always says so honestly on the story card.</p>
+    <p><strong>Pictures</strong> come from the Pollinations image API
+    (<code>image.pollinations.ai</code>) — also free, no key. If the picture service is
+    busy, a hand-drawn night scene appears instead, so the page never breaks.</p>
+    <p><strong>Optional upgrade — Hugging Face:</strong> if you paste a Hugging Face
+    token in Settings below, StorySprout can also use
+    <code>router.huggingface.co</code>. Honest note: as of November 2026, a free
+    Hugging Face account no longer includes inference credits — calls need purchased
+    credits or a PRO plan — so Hugging Face is an optional extra here, not the free
+    path. Pollinations is the free path.</p>
+    <p><strong>Read-aloud</strong> uses your browser&rsquo;s built-in speech
+    (Web Speech API) — nothing is uploaded, nothing is recorded. Italian, French,
+    Spanish and Arabic stories are read in their own language. Roman Urdu stories
+    are read with an English voice, so they sound a little different; the words on the
+    page are still easy Roman Urdu.</p>
+    <p><strong>Privacy:</strong> no accounts, no tracking, no uploads. Your child&rsquo;s
+    name never leaves your browser except inside the story request to the AI service
+    you use. An optional Hugging Face token is stored only in this browser
+    (<code>localStorage</code>) and can be cleared any time.</p>
+  </details>
+
+  <!-- ============ SETTINGS ============ -->
+  <details class="card">
+    <summary>Settings — optional Hugging Face token</summary>
+    <p class="note">You do <strong>not</strong> need this. StorySprout works fully without
+    it, using the free Pollinations AI. Only add a token if you already have Hugging
+    Face credits and want stories from a Hugging Face model instead.</p>
+    <div class="setrow">
+      <div class="full">
+        <label for="hfToken">Hugging Face token <small>(optional — stored only in this browser)</small></label>
+        <input type="password" id="hfToken" placeholder="hf_…" autocomplete="off">
+      </div>
+      <div>
+        <label for="hfModel">Hugging Face model</label>
+        <input type="text" id="hfModel" value="meta-llama/Llama-3.1-8B-Instruct" autocomplete="off">
+      </div>
+      <div>
+        <label>&nbsp;</label>
+        <div style="display:flex;gap:10px">
+          <button class="btn" id="saveSettingsBtn" type="button">Save</button>
+          <button class="btn" id="clearSettingsBtn" type="button">Clear token</button>
+        </div>
+      </div>
+    </div>
+    <p class="note" id="settingsNote"></p>
+    <p class="note">How to get a free token (if you want one): make a free account at
+    <strong>huggingface.co</strong> → your profile → <strong>Settings → Access
+    Tokens</strong> → <strong>Create new token</strong> → tick
+    <strong>“Make calls to Inference Providers”</strong> → copy the token and paste it
+    here. The token itself is free; inference calls through Hugging Face need credits
+    (see “How the AI works” above). Never share your token with anyone.</p>
+  </details>
+
+  <footer>
+    StorySprout — made for <strong>SLAY HACKS 2026</strong> · $0 to run · no sign-up · no ads<br>
+    Story text: Pollinations AI (free) · Pictures: Pollinations AI (free) · Read-aloud: your browser
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   StorySprout — single-file bedtime-story app
+   AI providers (tried in order): Hugging Face (only if a token is saved),
+   then Pollinations (free, no key). If every AI call fails, the built-in
+   tale generator writes the story offline. The story card always says
+   which source wrote it.
+   ===================================================================== */
+
+/* ---------- small helpers ---------- */
+const $ = id => document.getElementById(id);
+
+function hashSeed(str){
+  let h = 5381;
+  for (let i = 0; i < str.length; i++){ h = ((h << 5) + h + str.charCodeAt(i)) >>> 0; }
+  return h;
+}
+function pick(arr, seed){ return arr[seed % arr.length]; }
+function esc(s){
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+function titleCase(s){
+  return String(s).replace(/\b\w/g, c => c.toUpperCase());
+}
+function cleanTheme(t){
+  return String(t || "").trim().replace(/^(a|an|the)\s+/i,"");
+}
+function fetchWithTimeout(url, options, ms){
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms || 75000);
+  return fetch(url, Object.assign({}, options, { signal: ctrl.signal }))
+    .finally(() => clearTimeout(t));
+}
+
+/* ---------- pronouns ---------- */
+const PRONOUNS = {
+  en: {
+    boy:  { he:"he",  him:"him", his:"his", He:"He",  His:"His" },
+    girl: { he:"she", him:"her", his:"her", He:"She", His:"Her" }
+  },
+  ur: {
+    boy:  { tha:"tha",  uska:"uska",  rehta:"rehta",  karta:"karta",  gaya:"gaya",
+            soya:"soya", dekha:"dekha", bola:"bola",  hasa:"hasa",   chala:"chala",
+            muskura:"muskuraya", baitha:"baitha", leta:"leta", sogaya:"so gaya", sota:"sota",
+            raha:"raha", kehta:"kehta", dekhta:"dekhta", chahta:"chahta", rakhta:"rakhta" },
+    girl: { tha:"thi",  uska:"uski",  rehta:"rehti",  karta:"karti",  gaya:"gayi",
+            soya:"soyi", dekha:"dekhi", bola:"boli",  hasa:"hansi",   chala:"chali",
+            muskura:"muskurai",  baitha:"baithi", leta:"leti", sogaya:"so gayi", sota:"soti",
+            raha:"rahi", kehta:"kehti", dekhta:"dekhti", chahta:"chahti", rakhta:"rakhti" }
+  },
+  ar: {
+    /* Arabic verbs agree with the child's gender — one small map, same slots as the templates use */
+    boy:  { gettingReady:"استعد", heard:"سمع", said:"قال", smiled:"ابتسم", walked:"مشى", afraid:"خاف", thought:"فكر", yawned:"تثاءب", wanted:"أراد", stepped:"خطا", shared:"شارك", remembered:"تذكر", felt:"شعر", asked:"طلب", dreamed:"حلم", slept:"نام", tookBreath:"أخذ", found:"وجد", lived:"عاش", who:"الذي", layDown:"استلقى" },
+    girl: { gettingReady:"استعدت", heard:"سمعت", said:"قالت", smiled:"ابتسمت", walked:"مشت", afraid:"خافت", thought:"فكرت", yawned:"تثاءبت", wanted:"أرادت", stepped:"خطت", shared:"شاركت", remembered:"تذكرت", felt:"شعرت", asked:"طلبت", dreamed:"حلمت", slept:"نامت", tookBreath:"أخذت", found:"وجدت", lived:"عاشت", who:"التي", layDown:"استلقت" }
+  }
+};
+
+/* ---------- morals ---------- */
+const MORALS = {
+  en: {
+    kindness: "Being kind makes the world softer for everyone.",
+    courage:  "Being brave means trying, even when your knees wobble.",
+    honesty:  "Telling the truth keeps your heart light.",
+    sharing:  "Sharing doubles the happiness.",
+    patience: "Good things come to those who wait — and keep trying.",
+    helping:  "Helping others is the best adventure of all."
+  },
+  ur: {
+    kindness: "Meherbani se duniya sab ke liye narm ho jati hai.",
+    courage:  "Bahadur hone ka matlab hai koshish karna, chahe ghutne kaanp rahe hon.",
+    honesty:  "Sach bolne se dil halka rehta hai.",
+    sharing:  "Baantne se khushi dugni ho jati hai.",
+    patience: "Achhi cheezein unhe milti hain jo intezar karte hain — aur koshish jaari rakhte hain.",
+    helping:  "Doosron ki madad karna sab se achha adventure hai."
+  },
+  it: {
+    kindness: "Essere gentili rende il mondo più dolce per tutti.",
+    courage:  "Essere coraggiosi significa provare, anche quando le ginocchia tremano.",
+    honesty:  "Dire la verità mantiene il cuore leggero.",
+    sharing:  "Condividere raddoppia la felicità.",
+    patience: "Le cose belle arrivano a chi aspetta — e continua a provare.",
+    helping:  "Aiutare gli altri è la più bella avventura di tutte."
+  },
+  fr: {
+    kindness: "Être gentil rend le monde plus doux pour tout le monde.",
+    courage:  "Être courageux, c'est essayer, même quand les genoux tremblent.",
+    honesty:  "Dire la vérité garde le cœur léger.",
+    sharing:  "Partager double le bonheur.",
+    patience: "Les belles choses viennent à ceux qui attendent — et qui continuent d'essayer.",
+    helping:  "Aider les autres, c'est la plus belle aventure de toutes."
+  },
+  es: {
+    kindness: "Ser amable hace el mundo más suave para todos.",
+    courage:  "Ser valiente es intentarlo, aunque te tiemblen las rodillas.",
+    honesty:  "Decir la verdad mantiene el corazón ligero.",
+    sharing:  "Compartir duplica la felicidad.",
+    patience: "Las cosas buenas llegan a quienes esperan — y siguen intentándolo.",
+    helping:  "Ayudar a los demás es la mejor aventura de todas."
+  },
+  ar: {
+    kindness: "اللطف يجعل العالم ألطف للجميع.",
+    courage:  "الشجاعة تعني أن نحاول حتى عندما نشعر بالخوف.",
+    honesty:  "قول الحقيقة يجعل القلب خفيفا.",
+    sharing:  "المشاركة تضاعف السعادة.",
+    patience: "الأشياء الجميلة تأتي لمن ينتظر — ويستمر في المحاولة.",
+    helping:  "مساعدة الآخرين هي أفضل مغامرة."
+  }
+};
+
+/* ---------- local tale templates (offline fallback) ---------- */
+const TALES = {
+  en: {
+    openings: [
+      "One starry evening, {Name} was getting ready for bed when {he} heard a soft sound outside the window. It was {theme}! \"Hello,\" said {theme}, in the tiniest, friendliest voice. \"I have been looking for you all day.\"",
+      "Far beyond the hills, where the moon keeps its silver lanterns, lived {theme}. And in a cosy little house nearby lived {Name}, who dreamed of meeting {theme} every single night.",
+      "Every night before bed, {Name} asked for the same thing: a story about {theme}. So tonight the stars leaned a little closer to listen — and here is the story they told."
+    ],
+    middles: [
+      "\"Please stay and play,\" said {Name}. But {theme} looked worried. \"I have lost my way home,\" {theme} whispered. {Name} smiled. \"Do not worry. We will find it together.\"",
+      "Together they walked past the sleeping flowers and over the quiet bridge. {Name} held a little lantern, and {theme} showed the way with brave, careful steps. Every time {Name} felt scared, {he} took one slow breath — and the fear floated away like a bubble.",
+      "On the way they met a tiny bird who had lost its song. {Name} shared {his} last biscuit, and the bird sang the sweetest song anyone had ever heard. \"See?\" said {theme}. \"A little kindness can fix a whole day.\"",
+      "Then the wind began to blow, and the path grew dark. {Name} wanted to run home — but {theme} said, \"Courage is not about never feeling scared. It is about taking the next small step.\" So {Name} took one small step… and then another."
+    ],
+    endings: [
+      "At last they found the way home, and the moon smiled down at them both. {Name} yawned a big sleepy yawn. \"Thank you for the adventure,\" {he} whispered — and {theme} whispered back, \"{moral}\"",
+      "And when {Name} finally climbed into bed, the stars twinkled a little brighter. {He} closed {his} eyes, thinking of {theme}, and drifted off to sleep with a smile. The end — goodnight, {Name}.",
+      "From that night on, whenever {Name} felt worried, {he} remembered {theme} and the lesson of that evening: {moral} And {he} always slept soundly after that. Goodnight, {Name}."
+    ],
+    flavor: {
+      goat:   "The little goat's bell tinkled like a tiny song with every hop.",
+      dragon: "The dragon was not scary at all — it sneezed little puffs of warm, golden smoke that smelled like toast.",
+      star:   "The star glowed soft and gold, like a night-light in the sky.",
+      moon:   "The moon was round and friendly, and it winked at {Name}.",
+      sea:    "The waves hummed a slow, sleepy song — shhh, shhh, shhh.",
+      ocean:  "The waves hummed a slow, sleepy song — shhh, shhh, shhh.",
+      forest: "The forest smelled of pine and rain, and fireflies lit the path like tiny lanterns.",
+      bear:   "The bear was big and soft, and its hug felt like a warm blanket.",
+      robot:  "The little robot beeped happily, and its eyes glowed like two warm stars."
+    }
+  },
+  ur: {
+    openings: [
+      "Aik raat, jab {Name} sone ki tayari kar {raha} {tha}, {use} khirki ke bahar se aik halki si awaaz aayi. Bahar {theme} tha! \"Salam,\" {theme} ne sab se halki, sab se dostana awaaz mein kaha. \"Main tumhe saara din dhoond raha tha.\"",
+      "Pahadon ke paar, jahan chaand apni chaandi ki lalteen jalata hai, wahan {theme} rehta {tha}. Aur paas hi aik chhote se ghar mein {Name} rehta {tha}, jo har raat {theme} se milne ka khwab {dekhta} {tha}.",
+      "Har raat sone se pehle, {Name} aik hi baat {kehta} {tha}: \"{theme} ki kahani sunao.\" To aaj raat, sitare thoda qareeb aa gaye sunne ke liye — aur ye wohi kahani hai."
+    ],
+    middles: [
+      "\"Mere saath khelo,\" {Name} ne kaha. Lekin {theme} pareshan lag raha tha. \"Main apna ghar bhool gaya hoon,\" {theme} ne aahista se kaha. {Name} {muskura}. \"Fikr mat karo. Hum mil kar dhoond lenge.\"",
+      "Dono mil kar sote hue phoolon ke paas se aur khamosh pul ke upar se chale. {Name} ke haath mein aik chhoti si lalteen thi, aur {theme} bahaduri se raasta dikhata raha. Jab bhi {Name} ko darr lagta, {wo} aik gehri saans {leta} — aur darr aik bulbule ki tarah urh jata.",
+      "Raaste mein unhe aik chhoti si chidiya mili, jiska geet kho gaya tha. {Name} ne apna aakhri biscuit uske saath baant liya, aur chidiya ne duniya ka sab se pyara geet gaaya. \"Dekha?\" {theme} ne kaha. \"Thodi si meherbani poora din theek kar deti hai.\"",
+      "Phir hawa tez chalne lagi, aur raasta andhera ho gaya. {Name} ghar bhaagna {chahta} {tha} — lekin {theme} ne kaha, \"Bahaduri ka matlab ye nahi ke darr kabhi na lage. Bahaduri ka matlab hai aik chhota sa qadam aur uthana.\" To {Name} ne aik chhota sa qadam uthaya… aur phir aik aur."
+    ],
+    endings: [
+      "Aakhir kaar unhe ghar ka raasta mil gaya, aur chaand ne dono par muskura kar roshni daali. {Name} ne aik bari si jamai li. \"Adventure ke liye shukriya,\" {wo} ne aahista se kaha — aur {theme} ne jawab diya, \"{moral}\"",
+      "Aur jab {Name} aakhir mein bistar mein lait {gaya}, sitare aur bhi zyada chamakne lage. {Wo} ne aankhein band kar lein, {theme} ke baare mein sochte hue, aur muskurate hue {sogaya}. Kahani khatam — shubh raatri, {Name}.",
+      "Us raat ke baad se, jab bhi {Name} ko fikr hoti, {wo} {theme} ko yaad {karta} aur us shaam ka sabak yaad {rakhta}: {moral} Aur uske baad {wo} hamesha chain se {sota}. Shubh raatri, {Name}."
+    ],
+    flavor: {
+      goat:   "Chhoti bakri ki ghanti har chhalang par aik chhoti si dhun bajati thi.",
+      dragon: "Dragon bilkul bhi darawna nahi tha — woh garam, sunehri dhuaan chhodta tha jiski khushboo toast jaisi thi.",
+      star:   "Sitara narm aur sunehra chamak raha tha, jaise aasmaan mein aik night-light.",
+      moon:   "Chaand gol aur dostana tha, aur usne {Name} ko aankh mari.",
+      sea:    "Lehrein aik aahista, neend wala geet ga rahi theen — shhh, shhh, shhh.",
+      ocean:  "Lehrein aik aahista, neend wala geet ga rahi theen — shhh, shhh, shhh.",
+      forest: "Jungle mein cheed aur baarish ki khushboo thi, aur jugnu raaste ko chhoti lalteenon ki tarah roshan kar rahe the.",
+      bear:   "Bhaloo bara aur naram tha, aur uska gale lagna garam kambal jaisa tha.",
+      robot:  "Chhota robot khushi se beep karta tha aur uski aankhein do garam sitaron ki tarah chamakti theen."
+    }
+  },
+  it: {
+    openings: [
+      "Una sera, sotto un cielo pieno di stelle, {Name} si preparava per andare a letto quando ha sentito un suono dolce fuori dalla finestra. Era {theme}! «Ciao,» ha detto {theme} con la vocina più dolce e gentile. «Ti ho cercato tutto il giorno.»",
+      "Lontano, oltre le colline, dove la luna tiene le sue lanterne d'argento, viveva {theme}. E in una casetta accogliente lì vicino viveva {Name}, che ogni notte sognava di incontrare {theme}.",
+      "Ogni sera, prima di andare a letto, {Name} chiedeva sempre la stessa cosa: una storia su {theme}. Così stanotte le stelle si sono avvicinate un po' per ascoltare — ed ecco la storia che hanno raccontato."
+    ],
+    middles: [
+      "«Resta a giocare con me, per favore,» ha detto {Name}. Ma {theme} sembrava triste. «Ho perso la strada di casa,» ha sussurrato {theme}. {Name} ha sorriso. «Non preoccuparti. La troveremo insieme.»",
+      "Insieme hanno camminato tra i fiori addormentati e sopra il ponte silenzioso. {Name} teneva una piccola lanterna, e {theme} mostrava la strada con passi coraggiosi e attenti. Ogni volta che {Name} aveva paura, faceva un respiro lento — e la paura volava via come una bolla di sapone.",
+      "Lungo la strada hanno incontrato un uccellino che aveva perso il suo canto. {Name} ha condiviso l'ultimo biscotto, e l'uccellino ha cantato la canzone più dolce che si fosse mai sentita. «Vedi?» ha detto {theme}. «Un po' di gentilezza può sistemare un'intera giornata.»",
+      "Poi il vento ha iniziato a soffiare e il sentiero è diventato buio. {Name} voleva correre a casa — ma {theme} ha detto: «Il coraggio non è non avere mai paura. Il coraggio è fare un piccolo passo alla volta.» Così {Name} ha fatto un piccolo passo… e poi un altro."
+    ],
+    endings: [
+      "Alla fine hanno trovato la strada di casa, e la luna ha sorriso a entrambi. {Name} ha fatto un grande sbadiglio assonnato. «Grazie per l'avventura,» ha sussurrato {Name} — e {theme} ha risposto: «{moral}»",
+      "E quando {Name} ha spento la luce e ha chiuso gli occhi, le stelle brillavano un po' di più. {Name} pensava a {theme} e ha dormito con un sorriso. Fine — buonanotte, {Name}.",
+      "Da quella notte, ogni volta che {Name} si sentiva un po' giù, pensava a {theme} e alla lezione di quella sera: {moral} E dopo di allora {Name} ha sempre dormito profondamente. Buonanotte, {Name}."
+    ],
+    flavor: {
+      goat:   "Il campanellino della capretta tintinnava come una piccola canzone a ogni salto.",
+      dragon: "Il drago non faceva affatto paura — starnutiva piccole nuvole di fumo dorato e caldo che profumavano di pane tostato.",
+      star:   "La stella brillava dolce e dorata, come una lucina nella notte.",
+      moon:   "La luna era rotonda e gentile, e ha fatto l'occhiolino a {Name}.",
+      sea:    "Le onde cantavano una canzone lenta e assonnata — shhh, shhh, shhh.",
+      ocean:  "Le onde cantavano una canzone lenta e assonnata — shhh, shhh, shhh.",
+      forest: "Il bosco profumava di pino e di pioggia, e le lucciole illuminavano il sentiero come piccole lanterne.",
+      bear:   "L'orso era grande e morbido, e il suo abbraccio era come una coperta calda.",
+      robot:  "Il robottino faceva beep felice, e i suoi occhi brillavano come due stelle calde."
+    }
+  },
+  fr: {
+    openings: [
+      "Un soir, sous un ciel plein d'étoiles, {Name} allait se coucher quand {Name} a entendu un petit bruit doux près de la fenêtre. C'était {theme} ! « Bonjour, » a dit {theme} d'une toute petite voix très gentille. « Je te cherche depuis toute la journée. »",
+      "Loin, au-delà des collines, là où la lune garde ses lanternes d'argent, vivait {theme}. Et dans une petite maison douillette tout près vivait {Name}, qui rêvait chaque nuit de rencontrer {theme}.",
+      "Chaque soir avant de se coucher, {Name} demandait toujours la même chose : une histoire sur {theme}. Alors ce soir, les étoiles se sont penchées un peu plus près pour écouter — et voici l'histoire qu'elles ont racontée."
+    ],
+    middles: [
+      "« Reste jouer avec moi, s'il te plaît, » a dit {Name}. Mais {theme} avait l'air triste. « J'ai perdu le chemin de la maison, » a murmuré {theme}. {Name} a souri. « Ne t'inquiète pas. Nous allons le trouver ensemble. »",
+      "{Name} et {theme} ont marché ensemble entre les fleurs endormies et sur le petit pont silencieux. {Name} tenait une petite lanterne, et {theme} montrait le chemin avec des pas courageux et prudents. Chaque fois que {Name} avait peur, {Name} prenait une grande respiration lente — et la peur s'envolait comme une bulle.",
+      "En chemin, {Name} et {theme} ont rencontré un petit oiseau qui avait perdu son chant. {Name} a partagé son dernier biscuit, et l'oiseau a chanté la plus belle chanson que l'on ait jamais entendue. « Tu vois ? » a dit {theme}. « Un peu de gentillesse peut réparer toute une journée. »",
+      "Puis le vent a commencé à souffler, et le chemin est devenu sombre. {Name} voulait courir à la maison — mais {theme} a dit : « Le courage, ce n'est pas de ne jamais avoir peur. Le courage, c'est de faire un petit pas de plus. » Alors {Name} a fait un petit pas… puis un autre."
+    ],
+    endings: [
+      "Enfin, {Name} et {theme} ont trouvé le chemin de la maison, et la lune leur a souri à tous les deux. {Name} a fait un grand bâillement plein de sommeil. « Merci pour l'aventure, » a murmuré {Name} — et {theme} a répondu : « {moral} »",
+      "Et quand {Name} a enfin fermé les yeux dans son petit lit, les étoiles brillaient un peu plus fort. {Name} pensait à {theme} et a dormi avec un sourire. Fin — bonne nuit, {Name}.",
+      "Depuis cette nuit-là, chaque fois que {Name} se sentait un peu triste, {Name} pensait à {theme} et à la leçon de ce soir-là : {moral} Et après cela, {Name} a toujours très bien dormi. Bonne nuit, {Name}."
+    ],
+    flavor: {
+      goat:   "La clochette de la petite chèvre tintait comme une petite chanson à chaque saut.",
+      dragon: "Le dragon ne faisait pas peur du tout — il éternuait de petits nuages de fumée dorée et chaude qui sentaient le pain grillé.",
+      star:   "L'étoile brillait douce et dorée, comme une petite veilleuse dans le ciel.",
+      moon:   "La lune était ronde et gentille, et elle a fait un clin d'œil à {Name}.",
+      sea:    "Les vagues chantaient une chanson lente et endormie — chut, chut, chut.",
+      ocean:  "Les vagues chantaient une chanson lente et endormie — chut, chut, chut.",
+      forest: "La forêt sentait le pin et la pluie, et les lucioles éclairaient le chemin comme de petites lanternes.",
+      bear:   "L'ours était grand et doux, et son câlin était comme une couverture chaude.",
+      robot:  "Le petit robot faisait bip de joie, et ses yeux brillaient comme deux étoiles chaudes."
+    }
+  },
+  es: {
+    openings: [
+      "Una noche, bajo un cielo lleno de estrellas, {Name} se preparaba para ir a la cama cuando escuchó un sonido suave fuera de la ventana. ¡Era {theme}! «Hola», dijo {theme} con la vocecita más dulce y amable. «Te he buscado todo el día».",
+      "Lejos, más allá de las colinas, donde la luna guarda sus faroles de plata, vivía {theme}. Y en una casita acogedora muy cerca vivía {Name}, que cada noche soñaba con conocer a {theme}.",
+      "Cada noche antes de dormir, {Name} pedía siempre lo mismo: un cuento sobre {theme}. Así que esta noche las estrellas se acercaron un poco más para escuchar — y este es el cuento que contaron."
+    ],
+    middles: [
+      "«Quédate a jugar conmigo, por favor», dijo {Name}. Pero {theme} parecía triste. «He perdido el camino a casa», susurró {theme}. {Name} sonrió. «No te preocupes. Encontraremos el camino».",
+      "{Name} y {theme} caminaron juntos entre las flores dormidas y por el puente silencioso. {Name} llevaba una pequeña linterna, y {theme} mostraba el camino con pasos valientes y cuidadosos. Cada vez que {Name} tenía miedo, respiraba despacio una vez — y el miedo se iba flotando como una burbuja.",
+      "En el camino, {Name} y {theme} encontraron un pajarito que había perdido su canto. {Name} compartió su última galleta, y el pajarito cantó la canción más dulce que se había escuchado jamás. «¿Ves?», dijo {theme}. «Un poco de amabilidad puede arreglar todo un día».",
+      "Entonces el viento empezó a soplar y el camino se puso oscuro. {Name} quería correr a casa, pero {theme} dijo: «Ser valiente no es no tener miedo nunca. Ser valiente es dar un pasito más». Así que {Name} dio un pasito… y luego otro."
+    ],
+    endings: [
+      "Por fin, {Name} y {theme} encontraron el camino a casa, y la luna les sonrió a los dos. {Name} bostezó con mucho sueño. «Gracias por la aventura», susurró {Name}, y {theme} respondió: «{moral}»",
+      "Y cuando {Name} por fin cerró los ojos en su camita, las estrellas brillaban un poco más. {Name} pensaba en {theme} y durmió con una sonrisa. Fin — buenas noches, {Name}.",
+      "Desde aquella noche, cada vez que {Name} se sentía un poco triste, pensaba en {theme} y en la lección de aquella noche: {moral} Y después de eso, {Name} siempre durmió muy bien. Buenas noches, {Name}."
+    ],
+    flavor: {
+      goat:   "La campanita de la cabrita sonaba como una cancioncita con cada salto.",
+      dragon: "El dragón no daba miedo en absoluto: estornudaba nubecitas de humo dorado y cálido que olían a pan tostado.",
+      star:   "La estrella brillaba suave y dorada, como una lucecita en el cielo.",
+      moon:   "La luna era redonda y amable, y le guiñó un ojo a {Name}.",
+      sea:    "Las olas cantaban una canción lenta y dormilona: shhh, shhh, shhh.",
+      ocean:  "Las olas cantaban una canción lenta y dormilona: shhh, shhh, shhh.",
+      forest: "El bosque olía a pino y a lluvia, y las luciérnagas iluminaban el camino como pequeñas linternas.",
+      bear:   "El oso era grande y suave, y su abrazo era como una manta calentita.",
+      robot:  "El robotito hacía bip de alegría, y sus ojos brillaban como dos estrellas cálidas."
+    }
+  },
+  ar: {
+    openings: [
+      "في ليلة مليئة بالنجوم، {gettingReady} {Name} للنوم عندما {heard} {Name} صوتا لطيفا من خارج النافذة. قال الصوت: «مرحبا، أنا {theme}! لقد بحثت عنك طوال اليوم.»",
+      "بعيدا خلف التلال، حيث يحتفظ القمر بمصابيحه الفضية، كان هناك {theme}. وفي بيت صغير دافئ قريب {lived} {Name}، {who} {dreamed} كل ليلة بلقاء {theme}.",
+      "كل ليلة قبل النوم، {asked} {Name} الشيء نفسه: قصة عن {theme}. وفي هذه الليلة اقتربت النجوم قليلا لتستمع — وهذه هي القصة التي روتها."
+    ],
+    middles: [
+      "«ابق والعب معي من فضلك»، {said} {Name}. لكن صوت {theme} كان حزينا. «لقد ضللت طريق العودة إلى البيت.» {smiled} {Name}. «لا تقلق، سنجد الطريق معا.»",
+      "{walked} {Name} و{theme} معا بين الزهور النائمة وعبر الجسر الهادئ. وفي يد {Name} فانوس صغير، وكان الطريق واضحا بفضل {theme}. وكلما {afraid} {Name}، {tookBreath} {Name} نفسا عميقا — وطار الخوف بعيدا مثل فقاعة.",
+      "وفي الطريق {found} {Name} و{theme} عصفورا صغيرا فقد أغنيته. {shared} {Name} آخر قطعة بسكويت، وغنى العصفور أجمل أغنية سمعها أحد على الإطلاق. «القليل من اللطف يمكن أن يصلح يوما كاملا.»",
+      "ثم بدأت الرياح تهب بقوة وأصبح الطريق مظلما. {wanted} {Name} العودة إلى البيت — لكن جاء صوت {theme}: «الشجاعة لا تعني غياب الخوف. الشجاعة تعني خطوة صغيرة أخرى.» ثم {stepped} {Name} خطوة صغيرة… ثم خطوة أخرى."
+    ],
+    endings: [
+      "وأخيرا، {found} {Name} و{theme} طريق العودة إلى البيت، وابتسم القمر لهما. {yawned} {Name} تثاؤبا كبيرا ناعسا. «شكرا على المغامرة»، {said} {Name} — وكان جواب {theme}: «{moral}»",
+      "وعندما {layDown} {Name} أخيرا في السرير الصغير، لمعت النجوم أكثر قليلا. {thought} {Name} في {theme} و{slept} {Name} بابتسامة. انتهت القصة — أحلاما سعيدة يا {Name}.",
+      "ومنذ تلك الليلة، كلما {felt} {Name} بالقلق، {remembered} {Name} {theme} و{remembered} {Name} درس تلك الليلة: {moral} وبعد ذلك {slept} {Name} دائما بهدوء. أحلاما سعيدة يا {Name}."
+    ],
+    flavor: {
+      goat:   "كان جرس الماعز الصغير يرن مثل أغنية صغيرة مع كل قفزة.",
+      dragon: "لم يكن التنين مخيفا أبدا — كان يعطس سحبا صغيرة من الدخان الذهبي الدافئ تفوح منها رائحة الخبز المحمص.",
+      star:   "كان النجم يلمع بلطف وذهب، مثل مصباح ليلي في السماء.",
+      moon:   "كان القمر مستديرا ولطيفا، وغمز لـ{Name}.",
+      sea:    "كانت الأمواج تغني أغنية بطيئة ناعسة — ششش، ششش، ششش.",
+      ocean:  "كانت الأمواج تغني أغنية بطيئة ناعسة — ششش، ششش، ششش.",
+      forest: "كانت رائحة الغابة صنوبرا ومطرا، وكانت اليراعات تضيء الطريق مثل مصابيح صغيرة.",
+      bear:   "كان الدب كبيرا وناعما، وكان حضنه مثل بطانية دافئة.",
+      robot:  "كان الروبوت الصغير يصدر صوت بيب فرحا، وكانت عيناه تلمعان مثل نجمتين دافئتين."
+    }
+  }
+};
+
+/* ---------- fill template slots ---------- */
+function fill(template, vars){
+  return template.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+}
+function flavorFor(theme, lang){
+  const t = (theme || "").toLowerCase();
+  const map = TALES[lang].flavor;
+  /* longest keyword first, so "moonlit forest" matches forest, not moon */
+  const keys = Object.keys(map).sort((a, b) => b.length - a.length);
+  for (const key of keys){
+    if (t.indexOf(key) !== -1) return map[key];
+  }
+  return null;
+}
+
+/* ---------- story title in each language ---------- */
+function storyTitle(lang, theme, name){
+  const th = titleCase(cleanTheme(theme));
+  if (lang === "ur") return th + " aur " + name + " ki Kahani";
+  if (lang === "it") return name + " e " + th;
+  if (lang === "fr") return name + " et " + th;
+  if (lang === "es") return name + " y " + th;
+  if (lang === "ar") return name + " و " + cleanTheme(theme);
+  return "The " + th + " and " + name;
+}
+
+/* ---------- local tale generator (works offline) ---------- */
+function buildLocalStory(opts){
+  const lang = ["en","ur","it","fr","es","ar"].indexOf(opts.lang) !== -1 ? opts.lang : "en";
+  const t = TALES[lang];
+  const p = (PRONOUNS[lang] && PRONOUNS[lang][opts.gender]) || {};
+  const name = opts.name;
+  const theme = opts.theme;
+  const seed = opts.seed;
+  const vars = Object.assign({}, p, {
+    Name: name, name: name.toLowerCase(),
+    /* Roman Urdu reads better without the English article: "lost star ne kaha" */
+    theme: lang === "ur" ? cleanTheme(theme) : theme,
+    moral: MORALS[lang][opts.moral] || "",
+    wo: "woh", Wo: "Woh", use: "usey"
+  });
+  const opening = pick(t.openings, seed);
+  const midIdx = [seed + 1, seed + 3, seed + 5];
+  const ending = pick(t.endings, seed + 2);
+  const paras = [fill(opening, vars)];
+  const flavor = flavorFor(theme, lang);
+  if (flavor) paras.push(fill(flavor, vars));
+  const midCount = opts.length === "medium" ? 3 : 1;
+  for (let i = 0; i < midCount; i++){
+    paras.push(fill(t.middles[(midIdx[i]) % t.middles.length], vars));
+  }
+  paras.push(fill(ending, vars));
+  const title = storyTitle(lang, theme, name);
+  return { title: title, paragraphs: paras, source: "local" };
+}
+
+/* ---------- AI prompts ---------- */
+function buildPrompts(opts){
+  const words = opts.length === "medium" ? "about 250" : "about 120";
+  if (opts.lang === "ur"){
+    return {
+      system: "You are a gentle bedtime-story writer for children aged 3 to 7. Write the story in Roman Urdu (Urdu written with English/Latin letters), using simple easy words a Pakistani child understands. Warm, safe and kind. No scary parts, no violence, no sadness. Short sentences.",
+      user: "Write a bedtime story about " + opts.theme + " for a child named " + opts.name +
+        " (" + (opts.gender === "girl" ? "a girl" : "a boy") + ", age 5). The story should teach this lesson: " +
+        (MORALS.en[opts.moral] || "") + " Length: " + words + " words. Put the story title on the first line, then the story in short paragraphs."
+    };
+  }
+  if (opts.lang === "it"){
+    return {
+      system: "Sei un gentile scrittore di storie della buonanotte per bambini dai 3 ai 7 anni. Scrivi la storia in italiano, con parole semplici e facili. Calda, sicura e gentile. Niente parti paurose, niente violenza, niente tristezza. Frasi brevi.",
+      user: "Scrivi una storia della buonanotte su " + opts.theme + " per " + (opts.gender === "girl" ? "una bambina" : "un bambino") + " di nome " + opts.name + " di 5 anni. La storia deve insegnare questa lezione: " +
+        (MORALS.it[opts.moral] || "") + " Lunghezza: " + words + " parole. Metti il titolo della storia sulla prima riga, poi la storia in brevi paragrafi."
+    };
+  }
+  if (opts.lang === "fr"){
+    return {
+      system: "Tu es un gentil auteur d'histoires du soir pour les enfants de 3 à 7 ans. Écris l'histoire en français, avec des mots simples et faciles. Chaleureuse, sûre et gentille. Pas de passages effrayants, pas de violence, pas de tristesse. Des phrases courtes.",
+      user: "Écris une histoire du soir sur " + opts.theme + " pour " + opts.name + " (" + (opts.gender === "girl" ? "une fille de 5 ans" : "un garçon de 5 ans") + "). L'histoire doit enseigner cette leçon : " +
+        (MORALS.fr[opts.moral] || "") + " Longueur : " + words + " mots. Mets le titre de l'histoire sur la première ligne, puis l'histoire en courts paragraphes."
+    };
+  }
+  if (opts.lang === "es"){
+    return {
+      system: "Eres un amable escritor de cuentos para dormir para niños de 3 a 7 años. Escribe el cuento en español, con palabras simples y fáciles. Cálido, seguro y amable. Nada de partes de miedo, nada de violencia, nada de tristeza. Frases cortas.",
+      user: "Escribe un cuento para dormir sobre " + opts.theme + " para " + opts.name + " (" + (opts.gender === "girl" ? "una niña de 5 años" : "un niño de 5 años") + "). El cuento debe enseñar esta lección: " +
+        (MORALS.es[opts.moral] || "") + " Longitud: " + words + " palabras. Pon el título del cuento en la primera línea, luego el cuento en párrafos cortos."
+    };
+  }
+  if (opts.lang === "ar"){
+    return {
+      system: "أنت كاتب لطيف لقصص ما قبل النوم للأطفال من عمر 3 إلى 7 سنوات. اكتب القصة باللغة العربية، بكلمات بسيطة وسهلة. دافئة وآمنة ولطيفة. لا أجزاء مخيفة، لا عنف، لا حزن. جمل قصيرة.",
+      user: "اكتب قصة ما قبل النوم عن " + opts.theme + " لطفل اسمه " + opts.name + " (" + (opts.gender === "girl" ? "بنت عمرها 5 سنوات" : "ولد عمره 5 سنوات") + "). يجب أن تعلم القصة هذا الدرس: " +
+        (MORALS.ar[opts.moral] || "") + " الطول: " + (opts.length === "medium" ? "250" : "120") + " كلمة تقريبا. ضع عنوان القصة في السطر الأول، ثم القصة في فقرات قصيرة."
+    };
+  }
+  return {
+    system: "You are a gentle bedtime-story writer for children aged 3 to 7. Write warm, safe, kind stories. No scary parts, no violence, no sadness. Simple words, short sentences.",
+    user: "Write a bedtime story about " + opts.theme + " for a child named " + opts.name +
+      " (" + (opts.gender === "girl" ? "a girl" : "a boy") + ", age 5). The story should teach this lesson: " +
+      (MORALS.en[opts.moral] || "") + " Length: " + words + " words. Put the story title on the first line, then the story in short paragraphs."
+  };
+}
+
+/* ---------- AI text providers ---------- */
+async function tryPollinations(opts){
+  const pr = buildPrompts(opts);
+  const body = {
+    model: "openai",
+    messages: [
+      { role: "system", content: pr.system },
+      { role: "user", content: pr.user }
+    ],
+    temperature: 0.8,
+    max_tokens: 700
+  };
+  let res;
+  try {
+    res = await fetchWithTimeout("https://text.pollinations.ai/openai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }, 75000);
+  } catch (e){
+    throw new Error("network");
+  }
+  if (res.status === 402){
+    let wait = 45;
+    const ra = res.headers.get("Retry-After");
+    if (ra && !isNaN(parseInt(ra, 10))) wait = parseInt(ra, 10);
+    const err = new Error("rate-limited");
+    err.wait = wait;
+    throw err;
+  }
+  if (!res.ok) throw new Error("http-" + res.status);
+  const data = await res.json();
+  const text = data && data.choices && data.choices[0] && data.choices[0].message
+    ? data.choices[0].message.content : "";
+  if (!text || text.trim().length < 40) throw new Error("empty");
+  return text.trim();
+}
+
+async function tryHuggingFace(opts, token, model){
+  const pr = buildPrompts(opts);
+  let res;
+  try {
+    res = await fetchWithTimeout("https://router.huggingface.co/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + token
+      },
+      body: JSON.stringify({
+        model: model || "meta-llama/Llama-3.1-8B-Instruct",
+        messages: [
+          { role: "system", content: pr.system },
+          { role: "user", content: pr.user }
+        ],
+        temperature: 0.8,
+        max_tokens: 700
+      })
+    }, 75000);
+  } catch (e){
+    throw new Error("network");
+  }
+  if (!res.ok) throw new Error("http-" + res.status);
+  const data = await res.json();
+  const text = data && data.choices && data.choices[0] && data.choices[0].message
+    ? data.choices[0].message.content : "";
+  if (!text || text.trim().length < 40) throw new Error("empty");
+  return text.trim();
+}
+
+/* ---------- turn raw AI text into title + paragraphs ---------- */
+function parseAIStory(raw, opts){
+  /* split into blocks on blank lines first, so paragraph breaks survive */
+  const blocks = raw.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
+  let title = "";
+  let paras = blocks;
+  const firstBlock = blocks[0] || "";
+  const firstLine = firstBlock.split(/\r?\n/)[0].trim();
+  const looksLikeTitle = blocks.length > 1 && firstBlock.indexOf("\n") === -1 &&
+    firstLine.length <= 80 && !/[.!?]$/.test(firstLine);
+  if (looksLikeTitle){
+    title = firstLine.replace(/^(title:\s*|#\s*)/i, "");
+    paras = blocks.slice(1);
+  }
+  if (!title){
+    title = storyTitle(opts.lang, opts.theme, opts.name);
+  }
+  if (!paras.length) paras = [raw];
+  return { title: title, paragraphs: paras, source: "ai" };
+}
+
+/* ---------- pictures: Pollinations image, SVG fallback ---------- */
+function imageUrl(theme, seed){
+  const prompt = "soft watercolour children's book illustration, " + theme +
+    ", gentle night sky, warm colours, cosy and kind, no text, no words";
+  return "https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt) +
+    "?width=768&height=768&seed=" + (seed % 100000) + "&nologo=true";
+}
+function sceneKind(theme){
+  const t = (theme || "").toLowerCase();
+  const kinds = ["goat","dragon","star","moon","sea","ocean","forest","bear","robot"];
+  for (const k of kinds){ if (t.indexOf(k) !== -1) return k; }
+  return "default";
+}
+function svgScene(kind){
+  const sky = '<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#232c52"/><stop offset="1" stop-color="#7a5a8f"/></linearGradient></defs>';
+  const stars = '<g fill="#fff"><circle cx="90" cy="80" r="4"/><circle cx="180" cy="50" r="3"/>' +
+    '<circle cx="330" cy="90" r="4"/><circle cx="470" cy="60" r="3"/><circle cx="580" cy="110" r="4"/>' +
+    '<circle cx="660" cy="70" r="3"/><circle cx="250" cy="140" r="3"/><circle cx="540" cy="170" r="3"/></g>';
+  const moon = '<circle cx="600" cy="120" r="62" fill="#f2c14e"/>' +
+    '<circle cx="580" cy="105" r="12" fill="#d9a63b"/><circle cx="615" cy="140" r="9" fill="#d9a63b"/>';
+  const hills = '<path d="M0 560 Q 190 470 380 560 T 768 560 V 768 H 0 Z" fill="#3d5a3a"/>' +
+    '<path d="M0 620 Q 220 540 430 620 T 768 620 V 768 H 0 Z" fill="#2e4630"/>';
+  const accents = {
+    star:   '<path d="M384 300 L404 352 L460 360 L418 396 L430 452 L384 424 L338 452 L350 396 L308 360 L364 352 Z" fill="#ffd94d" stroke="#e8a90c" stroke-width="4"/>',
+    moon:   '<circle cx="384" cy="380" r="70" fill="#f2c14e"/><circle cx="360" cy="360" r="14" fill="#d9a63b"/><circle cx="400" cy="400" r="10" fill="#d9a63b"/>',
+    sea:    '<g fill="#4d8fb5"><path d="M0 600 Q 96 560 192 600 T 384 600 T 576 600 T 768 600 V 768 H 0 Z"/><path d="M0 660 Q 96 630 192 660 T 384 660 T 576 660 T 768 660 V 768 H 0 Z" opacity="0.7"/></g>',
+    ocean:  '<g fill="#4d8fb5"><path d="M0 600 Q 96 560 192 600 T 384 600 T 576 600 T 768 600 V 768 H 0 Z"/><path d="M0 660 Q 96 630 192 660 T 384 660 T 576 660 T 768 660 V 768 H 0 Z" opacity="0.7"/></g>',
+    forest: '<g><path d="M150 620 L210 470 L270 620 Z" fill="#2e5d33"/><rect x="200" y="620" width="20" height="40" fill="#6b4423"/><path d="M500 620 L560 470 L620 620 Z" fill="#2e5d33"/><rect x="550" y="620" width="20" height="40" fill="#6b4423"/><path d="M320 620 L384 500 L448 620 Z" fill="#3a7040"/><rect x="374" y="620" width="20" height="40" fill="#6b4423"/></g>',
+    goat:   '<g fill="#f5efe0"><ellipse cx="384" cy="540" rx="110" ry="70"/><circle cx="480" cy="480" r="48"/><path d="M460 440 Q 450 400 470 395 Q 480 420 478 445 Z" fill="#e8dcc0"/><path d="M495 440 Q 505 400 488 392 Q 480 420 484 445 Z" fill="#e8dcc0"/><circle cx="492" cy="472" r="5" fill="#2b2a26"/><rect x="300" y="590" width="18" height="70" rx="8"/><rect x="340" y="590" width="18" height="70" rx="8"/><rect x="420" y="590" width="18" height="70" rx="8"/><rect x="458" y="590" width="18" height="70" rx="8"/></g>',
+    dragon: '<g fill="#7fb069"><ellipse cx="384" cy="540" rx="120" ry="70"/><path d="M480 520 Q 540 460 520 400 Q 560 430 540 500 Z"/><circle cx="520" cy="380" r="42"/><path d="M500 350 L515 320 L528 352 Z" fill="#5da271"/><path d="M535 350 L550 320 L560 352 Z" fill="#5da271"/><circle cx="532" cy="372" r="5" fill="#2b2a26"/><path d="M300 520 Q 240 480 250 420 Q 290 460 310 500 Z"/></g>',
+    bear:   '<g fill="#b07a4a"><circle cx="330" cy="420" r="34"/><circle cx="440" cy="420" r="34"/><circle cx="385" cy="450" r="72"/><ellipse cx="385" cy="470" rx="30" ry="22" fill="#e8c9a0"/><circle cx="360" cy="440" r="6" fill="#2b2a26"/><circle cx="410" cy="440" r="6" fill="#2b2a26"/><ellipse cx="385" cy="560" rx="95" ry="80"/></g>',
+    robot:  '<g><rect x="316" y="330" width="136" height="110" rx="22" fill="#8fb8d8"/><line x1="384" y1="330" x2="384" y2="290" stroke="#8fb8d8" stroke-width="8"/><circle cx="384" cy="280" r="14" fill="#f2a541"/><circle cx="350" cy="375" r="12" fill="#fff"/><circle cx="418" cy="375" r="12" fill="#fff"/><circle cx="350" cy="375" r="5" fill="#2b2a26"/><circle cx="418" cy="375" r="5" fill="#2b2a26"/><rect x="330" y="470" width="108" height="130" rx="18" fill="#6a9cc4"/><rect x="300" y="490" width="24" height="70" rx="10" fill="#8fb8d8"/><rect x="444" y="490" width="24" height="70" rx="10" fill="#8fb8d8"/></g>',
+    "default": '<g fill="#ffd94d"><circle cx="384" cy="380" r="10"/><circle cx="330" cy="350" r="7"/><circle cx="440" cy="350" r="7"/><circle cx="300" cy="410" r="6"/><circle cx="470" cy="410" r="6"/></g>'
+  };
+  const accent = accents[kind] || accents["default"];
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 768" role="img" aria-label="A hand-drawn night scene">' +
+    sky + '<rect width="768" height="768" fill="url(#sk)"/>' + stars + moon + hills + accent + "</svg>";
+}
+
+/* ---------- state ---------- */
+let currentStory = null;   /* {title, paragraphs, source, provider, lang} */
+let currentOpts = null;
+let attempt = 0;
+let speaking = false;
+
+const THEME_IDEAS = [
+  "a brave little goat", "a lost star", "a friendly dragon", "a moonlit forest",
+  "a tiny sailor", "a sleepy bear", "a magical lantern", "a kind little robot"
+];
+
+/* ---------- status line ---------- */
+function setStatus(html){
+  const el = $("status");
+  el.innerHTML = html;
+  el.classList.add("show");
+}
+function clearStatus(){
+  const el = $("status");
+  el.innerHTML = "";
+  el.classList.remove("show");
+}
+
+/* ---------- render story ---------- */
+function wordCount(paras){
+  return paras.join(" ").split(/\s+/).filter(Boolean).length;
+}
+function renderStory(story, opts){
+  currentStory = story;
+  story.lang = opts.lang;
+  currentOpts = opts;
+  $("storyTitle").textContent = story.title;
+  $("storyTitle").setAttribute("dir", opts.lang === "ar" ? "rtl" : "ltr");
+  $("storyTitle").setAttribute("lang", opts.lang);
+  const words = wordCount(story.paragraphs);
+  const mins = Math.max(1, Math.round(words / 130));
+  const srcLabel = story.source === "local"
+    ? "A StorySprout tale — written offline, no AI needed"
+    : "AI story · " + (story.provider || "Pollinations");
+  $("storyMeta").textContent = srcLabel + "  ·  " + words + " words  ·  about " + mins + " min to read";
+  $("storyText").innerHTML = story.paragraphs.map(p => "<p>" + esc(p) + "</p>").join("");
+  $("storyText").setAttribute("dir", opts.lang === "ar" ? "rtl" : "ltr");
+  $("storyText").setAttribute("lang", opts.lang);
+  /* cover picture: one AI image, SVG fallback if it fails */
+  const slot = $("coverSlot");
+  const kind = sceneKind(opts.theme);
+  const img = new Image();
+  img.alt = "Illustration for the story: " + opts.theme;
+  img.loading = "lazy";
+  img.onload = function(){
+    slot.innerHTML = "";
+    slot.appendChild(img);
+    $("coverNote").textContent = "Picture by Pollinations AI (free image model).";
+  };
+  img.onerror = function(){
+    slot.innerHTML = svgScene(kind);
+    $("coverNote").textContent = "Drawn night scene — the free picture service was resting, so the story still has a picture.";
+  };
+  img.src = imageUrl(opts.theme, opts.seed);
+  slot.innerHTML = svgScene(kind);
+  $("coverNote").textContent = "Drawing the picture…";
+  $("storyCard").classList.add("show");
+  $("storyCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  stopReading();
+}
+
+/* ---------- generate ---------- */
+async function generateStory(){
+  const name = ($("childName").value || "").trim() || "Little One";
+  const theme = ($("theme").value || "").trim() || "a brave little goat";
+  const opts = {
+    name: name,
+    theme: theme,
+    gender: $("gender").value === "girl" ? "girl" : "boy",
+    moral: $("moral").value,
+    lang: $("lang").value,
+    length: $("length").value === "medium" ? "medium" : "short",
+    seed: hashSeed(name + "|" + theme + "|" + $("moral").value + "|" + $("lang").value + "|" + attempt)
+  };
+  const btn = $("generateBtn");
+  btn.disabled = true;
+  btn.textContent = "Writing your story…";
+  clearStatus();
+
+  const hfToken = (localStorage.getItem("ss_hf_token") || "").trim();
+  const hfModel = (localStorage.getItem("ss_hf_model") || "").trim();
+  const providers = [];
+  if (hfToken) providers.push({ name: "Hugging Face", fn: () => tryHuggingFace(opts, hfToken, hfModel) });
+  providers.push({ name: "Pollinations", fn: () => tryPollinations(opts) });
+
+  let rateLimitedWait = 0;
+  for (const prov of providers){
+    setStatus("Asking the AI (" + prov.name + ") to write the story…");
+    try {
+      const raw = await prov.fn();
+      const story = parseAIStory(raw, opts);
+      story.provider = prov.name;
+      renderStory(story, opts);
+      setStatus("Done — this story was written by the <span class=\"src\">" + esc(prov.name) + " AI</span>.");
+      btn.disabled = false;
+      btn.textContent = "Create my story";
+      return;
+    } catch (e){
+      if (e && e.wait) rateLimitedWait = e.wait;
+      /* fall through to the next provider, then to the offline tale */
+    }
+  }
+
+  /* offline fallback — always works */
+  const story = buildLocalStory(opts);
+  renderStory(story, opts);
+  const waitNote = rateLimitedWait
+    ? " The free AI is resting — try it again in about " + rateLimitedWait + " seconds."
+    : "";
+  setStatus("The AI could not be reached, so StorySprout wrote a tale itself — the story still works, and nothing is lost." + waitNote);
+  btn.disabled = false;
+  btn.textContent = "Create my story";
+}
+
+/* ---------- read aloud ---------- */
+/* speech voice language per story language (Roman Urdu has no TTS voice, so it uses English) */
+const SPEECH_LANG = { en:"en-US", ur:"en-GB", it:"it-IT", fr:"fr-FR", es:"es-ES", ar:"ar-SA" };
+function readAloud(){
+  if (!currentStory || !("speechSynthesis" in window)){
+    setStatus("Sorry — read-aloud is not available in this browser. Try Chrome or Edge.");
+    return;
+  }
+  stopReading();
+  const text = currentStory.title + ". " + currentStory.paragraphs.join(" ");
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = SPEECH_LANG[currentStory.lang] || "en-US";
+  utter.rate = 0.9;
+  utter.pitch = 1.05;
+  const voices = window.speechSynthesis.getVoices();
+  const want = SPEECH_LANG[currentStory.lang] || "en-US";
+  const v = voices.find(x => x.lang && x.lang.toLowerCase().indexOf(want.toLowerCase()) === 0)
+    || voices.find(x => x.lang && x.lang.toLowerCase().indexOf("en") === 0);
+  if (v) utter.voice = v;
+  utter.onend = function(){ speaking = false; $("stopBtn").disabled = true; $("readBtn").disabled = false; };
+  utter.onerror = function(){ speaking = false; $("stopBtn").disabled = true; $("readBtn").disabled = false; };
+  speaking = true;
+  $("stopBtn").disabled = false;
+  $("readBtn").disabled = true;
+  window.speechSynthesis.speak(utter);
+}
+function stopReading(){
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  speaking = false;
+  const rb = $("readBtn"), sb = $("stopBtn");
+  if (rb) rb.disabled = false;
+  if (sb) sb.disabled = true;
+}
+
+/* ---------- settings ---------- */
+function loadSettings(){
+  const t = localStorage.getItem("ss_hf_token") || "";
+  const m = localStorage.getItem("ss_hf_model") || "";
+  if (t) $("hfToken").value = t;
+  if (m) $("hfModel").value = m;
+  $("settingsNote").textContent = t
+    ? "A Hugging Face token is saved in this browser. StorySprout will try Hugging Face first, then Pollinations."
+    : "No Hugging Face token saved — StorySprout uses the free Pollinations AI.";
+}
+
+/* ---------- wiring ---------- */
+function init(){
+  /* theme chips */
+  const chips = $("themeChips");
+  THEME_IDEAS.forEach(function(idea){
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.textContent = idea;
+    b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", function(){
+      $("theme").value = idea;
+      Array.prototype.forEach.call(chips.children, function(c){ c.setAttribute("aria-pressed", "false"); });
+      b.setAttribute("aria-pressed", "true");
+    });
+    chips.appendChild(b);
+  });
+  $("theme").addEventListener("input", function(){
+    Array.prototype.forEach.call(chips.children, function(c){ c.setAttribute("aria-pressed", "false"); });
+  });
+
+  $("generateBtn").addEventListener("click", function(){ attempt = 0; generateStory(); });
+  $("againBtn").addEventListener("click", function(){ attempt++; generateStory(); });
+  $("readBtn").addEventListener("click", readAloud);
+  $("stopBtn").addEventListener("click", stopReading);
+  $("printBtn").addEventListener("click", function(){ window.print(); });
+  $("copyBtn").addEventListener("click", function(){
+    if (!currentStory) return;
+    const text = currentStory.title + "\n\n" + currentStory.paragraphs.join("\n\n");
+    const done = function(){ $("copyBtn").textContent = "Copied!"; setTimeout(function(){ $("copyBtn").textContent = "Copy story"; }, 2000); };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text); done(); });
+    } else { fallbackCopy(text); done(); }
+  });
+  $("saveSettingsBtn").addEventListener("click", function(){
+    const t = $("hfToken").value.trim();
+    const m = $("hfModel").value.trim();
+    if (t) localStorage.setItem("ss_hf_token", t); else localStorage.removeItem("ss_hf_token");
+    if (m) localStorage.setItem("ss_hf_model", m);
+    loadSettings();
+    $("settingsNote").textContent = t
+      ? "Saved — Hugging Face will be tried first on the next story."
+      : "Saved — no token, so StorySprout uses the free Pollinations AI.";
+  });
+  $("clearSettingsBtn").addEventListener("click", function(){
+    localStorage.removeItem("ss_hf_token");
+    $("hfToken").value = "";
+    loadSettings();
+  });
+  if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
+  loadSettings();
+}
+function fallbackCopy(text){
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); } catch (e){}
+  document.body.removeChild(ta);
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
